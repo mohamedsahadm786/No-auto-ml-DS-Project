@@ -1,0 +1,13 @@
+# Data / ML stack pinned to what was current when the code was written (Jan 2026)
+pandas==3.0.0
+numpy==2.4.1
+scipy==1.17.0
+scikit-learn==1.8.0
+matplotlib==3.10.8
+seaborn==0.13.2
+openpyxl==3.1.5
+# Web / API layer: current releases with their security fixes
+fastapi==0.165.1
+uvicorn[standard]==0.55.0
+python-multipart==0.0.34
+openai==2.54.0

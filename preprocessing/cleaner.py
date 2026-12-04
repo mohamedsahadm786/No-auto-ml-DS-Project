@@ -1,8 +1,15 @@
-def clean_data(df,target_col):
-    # Remove duplicate rows
-    df = df.drop_duplicates()
+import pandas as pd
 
-    for col in df.columns:
+
+def clean_data(df, target_col):
+    df = df.copy()
+
+    # Rows without a target can't be learned from (never impute the target)
+    df = df[df[target_col].notna()]
+
+    for col in list(df.columns):
+        if col == target_col:
+            continue
         missing_ratio = df[col].isnull().mean()
 
         # Drop columns with excessive missingness
@@ -11,18 +18,21 @@ def clean_data(df,target_col):
             continue
 
         # Imputation
-        if df[col].dtype in ["int64", "float64"]:
-            df[col] = df[col].fillna(df[col].median())
-        else:
-            df[col] = df[col].fillna(df[col].mode()[0])
+        if df[col].isnull().any():
+            if pd.api.types.is_numeric_dtype(df[col]) and not pd.api.types.is_bool_dtype(df[col]):
+                df[col] = df[col].fillna(df[col].median())
+            else:
+                df[col] = df[col].fillna(df[col].mode()[0])
 
-    # IQR capping (not row removal)
-    data = df.drop([target_col], axis = 1)
-    numeric_cols = data.select_dtypes(include=["int64", "float64"]).columns
-    for col in numeric_cols:
-        Q1 = df[col].quantile(0.25)
-        Q3 = df[col].quantile(0.75)
-        IQR = Q3 - Q1
-        df[col] = df[col].clip(Q1 - 1.5 * IQR, Q3 + 1.5 * IQR)
+    # IQR capping (not row removal) on numeric features only
+    for col in df.columns:
+        if col == target_col:
+            continue
+        s = df[col]
+        if pd.api.types.is_numeric_dtype(s) and not pd.api.types.is_bool_dtype(s) and s.nunique() > 2:
+            q1, q3 = s.quantile(0.25), s.quantile(0.75)
+            iqr = q3 - q1
+            if iqr > 0:
+                df[col] = s.clip(q1 - 1.5 * iqr, q3 + 1.5 * iqr)
 
-    return df
+    return df.reset_index(drop=True)

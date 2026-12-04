@@ -158,55 +158,47 @@ The application includes a simple web interface for:
 - Selecting problem type & target
 - Viewing model results, plots, and explanations
 
-**Live UI Preview:**  
-🔗 *http://ml-ds-frontend-sahad.s3-website.ap-south-1.amazonaws.com/*  
+Two one-click sample datasets are built in: a synthetic **fraud** dataset and the
+**German Credit** dataset (where the cost-optimal threshold cuts the expected cost by
+~46% versus the default 0.5).
 
 
 ---
 
 ## ☁️ Deployment Architecture (AWS)
 
-The platform is deployed using a **cloud-native, production-style setup**:
+The platform runs on a single **AWS EC2** instance (Amazon Linux 2023, Elastic IP):
 
-- **Backend (ML Services):** AWS EC2  
-  - Hosts FastAPI-based ML pipeline
-  - Handles data ingestion, modeling, decision logic
+- **One Docker image**: the React app is built in a Node stage and served by the
+  FastAPI backend, which also exposes the ML pipeline at `/api/run-pipeline`
+  (same origin, so no CORS setup is needed)
+- **One command** in AWS CloudShell creates the security group, Elastic IP and
+  instance; the server builds and starts the app on first boot
+- **LLM key is optional**: OpenAI (`sk-...`) or OpenRouter (`sk-or-...`); without
+  one, the business summary is generated from the numbers
 
-- **Frontend & Static Assets:** AWS S3  
-  - Lightweight, scalable UI hosting
-
-- **Architecture Benefits:**
-  - Clear separation of concerns
-  - Scalable & cost-efficient
-  - Ready for monitoring & retraining extensions
+See **[DEPLOY.md](DEPLOY.md)** for the steps.
 
 ---
 
 ## 🧱 Project Structure
 
 ```
-├── backend/
-│   ├── app.py
-│   ├── config.py
-│   ├── data/
-│   ├── preprocessing/
-│   ├── modeling/
-│   ├── decision/
-│   ├── visualization/
-│   ├── llm/
-│   └── utils/
-│
-├── frontend/
-│   ├── components/
-│   ├── pages/
-│   └── assets/
-│
-├── deployment/
-│   ├── ec2_setup.md
-│   └── s3_hosting.md
-│
-├── README.md
-└── requirements.txt
+├── api.py                 # FastAPI: /api/run-pipeline, /api/health, serves the React app
+├── app.py                 # The pipeline (run_pipeline)
+├── config.py
+├── data/                  # validation, ID / redundant column filtering
+├── preprocessing/         # cleaning, encoding, target encoding
+├── split/                 # random or time-aware train/test split
+├── modeling/              # baseline (linear) + gradient boosting
+├── decision/              # cost-optimal threshold, metrics
+├── visualization/         # ROC, cost curve, confusion matrix, drivers, regression fit
+├── llm/                   # GPT-4o-mini business summary (OpenAI or OpenRouter)
+├── frontend/              # React (Vite + Tailwind): upload, progress, results pages
+├── deploy/                # AWS setup / server deploy / teardown scripts
+├── Dockerfile
+├── requirements.txt       # direct dependencies (pinned)
+└── requirements.lock.txt  # every package pinned for the Docker image
 ```
 
 ---
@@ -232,9 +224,9 @@ The platform is deployed using a **cloud-native, production-style setup**:
 - **ML:** Scikit-learn
 - **Visualization:** Matplotlib, Seaborn
 - **Backend:** FastAPI
-- **Frontend:** HTML/CSS/JS
-- **Cloud:** AWS EC2, AWS S3
-- **LLM:** GPT-4 API
+- **Frontend:** React (Vite, Tailwind CSS)
+- **Cloud:** AWS EC2 (Docker), Elastic IP
+- **LLM:** GPT-4o-mini (OpenAI or OpenRouter API)
 
 ---
 
